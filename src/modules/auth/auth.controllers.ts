@@ -5,7 +5,7 @@ import {
   resetPasswordSchema,
 } from "./auth.schema";
 import { authService } from "./auth.service";
-import { mailService } from "../../services/mail.service";
+import { sendEmail } from "../../services/mail.service";
 import { resetPasswordTemplate } from "./auth.email";
 
 export const authController = {
@@ -37,11 +37,7 @@ export const authController = {
       );
 
       const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
-      await mailService.send({
-        to: user.email,
-        subject: "Recuperação de Palavra-passe",
-        html: resetPasswordTemplate(resetLink),
-      });
+      await sendEmail("Recuperação de Palavra-passe", resetPasswordTemplate(resetLink));
     }
     return reply.send({
       message:
