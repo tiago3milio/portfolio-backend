@@ -17,7 +17,7 @@ export const authController = {
       id: user.id,
       type: "access",
     });
-    return reply.send(token);
+    return reply.send({ token: token });
   },
 
   async forgotPassword(request: FastifyRequest, reply: FastifyReply) {
@@ -37,7 +37,10 @@ export const authController = {
       );
 
       const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
-      await sendEmail("Recuperação de Palavra-passe", resetPasswordTemplate(resetLink));
+      await sendEmail(
+        "Recuperação de Palavra-passe",
+        resetPasswordTemplate(resetLink),
+      );
     }
     return reply.send({
       message:

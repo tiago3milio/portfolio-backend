@@ -56,7 +56,7 @@ export const projectService = {
     const project = await projectRepository.findUnique(id);
 
     if (!project) {
-      throw new AppError("Utilizador não encontrado.", 404);
+      throw new AppError("Projeto não encontrado.", 404);
     }
 
     if (!project.thumbnailPublicId) {

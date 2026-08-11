@@ -64,7 +64,7 @@ export const userRoutes = (app: FastifyInstance) => {
   );
 
   app.patch(
-    "/avatar",
+    "/upload/avatar",
     {
       onRequest: [authenticate],
 
