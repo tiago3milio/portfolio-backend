@@ -10,7 +10,7 @@ export const createProjectSchema = z.object({
   gitHubUrl: z.url().nullable(),
   demoUrl: z.url().nullable(),
 
-  thumbnail: z.string().nullable(),
+  thumbnail: z.string().nullable().optional(),
   technologies: z.array(z.string()).default([]),
 
   featured: z.boolean().default(false),
@@ -28,7 +28,7 @@ export const projectResponseSchema = z.object({
   gitHubUrl: z.url().nullable(),
   demoUrl: z.url().nullable(),
 
-  thumbnail: z.string().nullable(),
+  thumbnail: z.string().nullable().optional(),
   featured: z.boolean(),
 
   technologies: z.array(z.string()),
