@@ -6,8 +6,8 @@ import { AppError } from "../../errors/app.error";
 export const projectController = {
   async create(request: FastifyRequest, reply: FastifyReply) {
     const data = createProjectSchema.parse(request.body);
-    await projectService.createProject(data);
-    return reply.status(201).send();
+    const res = await projectService.createProject(data);
+    return reply.status(201).send(res);
   },
 
   async index(request: FastifyRequest, reply: FastifyReply) {
@@ -45,7 +45,7 @@ export const projectController = {
   async removeThumbnail(request: FastifyRequest, reply: FastifyReply) {
     const { id } = request.params as { id: string };
 
-    const project = await projectService.removeThumbnail(id);
+    await projectService.removeThumbnail(id);
 
     return reply.status(204).send();
   },
