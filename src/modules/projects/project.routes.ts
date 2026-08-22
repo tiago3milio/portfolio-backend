@@ -58,7 +58,7 @@ export const projectRoutes = (app: FastifyInstance) => {
   );
 
   app.patch(
-    "/:id",
+    "/update/:id",
     {
       onRequest: authenticate,
       schema: {
@@ -95,7 +95,7 @@ export const projectRoutes = (app: FastifyInstance) => {
   );
 
   app.delete(
-    "/delete/:id",
+    "/remove/:id",
     {
       onRequest: [authenticate],
 
@@ -114,7 +114,7 @@ export const projectRoutes = (app: FastifyInstance) => {
   );
 
   app.delete(
-    "/:id",
+    "/delete/:id",
     {
       onRequest: authenticate,
       schema: {
