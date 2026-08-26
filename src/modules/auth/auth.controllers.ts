@@ -36,7 +36,7 @@ export const authController = {
         },
       );
 
-      const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+      const resetLink = `${process.env.FRONTEND_URL}/auth/reset-password?token=${token}`;
       await sendEmail(
         "Recuperação de Palavra-passe",
         resetPasswordTemplate(resetLink),
