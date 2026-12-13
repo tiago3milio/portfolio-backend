@@ -13,6 +13,7 @@ import { userRoutes } from "./modules/users/user.routes";
 import "dotenv/config";
 import { authRoutes } from "./modules/auth/auth.routes";
 import { contactRoutes } from "./modules/contact/contact.route";
+import { skillsRoutes } from "./modules/skills/skills.routes";
 import rateLimit from "./plugins/rate-limit";
 import errorHandler from "./plugins/error.handler";
 import cors from "./plugins/cors";
@@ -54,6 +55,10 @@ app.register(userRoutes, {
 
 app.register(contactRoutes, {
   prefix: "/contact",
+});
+
+app.register(skillsRoutes, {
+  prefix: "/skills",
 });
 
 const port = Number(process.env.PORT) || 3000;
