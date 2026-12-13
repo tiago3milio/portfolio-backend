@@ -8,34 +8,64 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  name         String   @unique
-  email        String   @unique
-  passwordHash String
-  avatarUrl    String?
-  avatarPublicId String?
-  role         Role     @default(ADMIN)
-  isActive     Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                 String   @id @default(uuid())
+  name               String   @unique
+  email              String   @unique
+  passwordHash       String
+  avatarUrl          String?
+  avatarPublicId     String?
+  headline           String?  @default("Software Developer")
+  bio                String?
+  about              String?
+  availabilityActive Boolean  @default(true)
+  availabilityLabel  String?  @default("Disponível para estágio / oportunidades")
+  githubUrl          String?
+  linkedinUrl        String?
+  contactEmail       String?
+  phone              String?
+  location           String?
+  cvUrl              String?
+  cvPublicId         String?
+  techStack          String[] @default([])
+  role               Role     @default(ADMIN)
+  isActive           Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 }
 
 enum Role {
   ADMIN
 }
 
+enum ProjectStatus {
+  DRAFT
+  PUBLISHED
+}
+
 model Project {
-  id            String   @id @default(uuid())
-  title         String
-  slug          String   @unique
-  description   String
-  content       String?
-  gitHubUrl     String?
-  demoUrl       String?
-  thumbnail     String?
+  id                String        @id @default(uuid())
+  title             String
+  slug              String        @unique
+  description       String
+  content           String?
+  gitHubUrl         String?
+  demoUrl           String?
+  thumbnail         String?
   thumbnailPublicId String?
-  technologies String[]
-  featured      Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  technologies      String[]
+  featured          Boolean       @default(false)
+  status            ProjectStatus @default(PUBLISHED)
+  order             Int           @default(0)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
 }
