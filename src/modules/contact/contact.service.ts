@@ -1,11 +1,27 @@
 import { ContactDTO } from "./contact.schema";
 import { sendEmail } from "../../services/mail.service";
+import { contactRepository } from "./contact.repository";
+import { AppError } from "../../errors/app.error";
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 export const contactService = {
   async send(data: ContactDTO) {
-    await sendEmail(
-      "Nova mensagem recebida pelo seu portfólio",
-      `<h2 style="color: #2563eb; margin-bottom: 16px;">
+    // Always persist the message in the database first
+    const saved = await contactRepository.create(data);
+
+    // Best-effort email notification so DB inbox never fails if mail service is unconfigured
+    try {
+      await sendEmail(
+        "Nova mensagem recebida pelo seu portfólio",
+        `<h2 style="color: #6366f1; margin-bottom: 16px;">
   📩 Nova mensagem recebida pelo seu portfólio
 </h2>
 
@@ -28,20 +44,20 @@ export const contactService = {
   "
 >
   <p style="margin: 0 0 12px;">
-    <strong>👤 Nome:</strong> ${data.name}
+    <strong>👤 Nome:</strong> ${escapeHtml(data.name)}
   </p>
 
   <p style="margin: 0 0 12px;">
-    <strong>📌 Assunto:</strong> ${data.subject}
+    <strong>📌 Assunto:</strong> ${escapeHtml(data.subject)}
   </p>
 
   <p style="margin: 0 0 12px;">
     <strong>✉️ E-mail:</strong>
     <a
-      href="mailto:${data.email}"
-      style="color: #2563eb; text-decoration: none;"
+      href="mailto:${escapeHtml(data.email)}"
+      style="color: #6366f1; text-decoration: none;"
     >
-      ${data.email}
+      ${escapeHtml(data.email)}
     </a>
   </p>
 
@@ -53,36 +69,41 @@ export const contactService = {
     style="
       padding: 16px;
       background: #ffffff;
-      border-left: 4px solid #2563eb;
+      border-left: 4px solid #6366f1;
       border-radius: 6px;
       white-space: pre-wrap;
       line-height: 1.7;
       color: #374151;
     "
   >
-    ${data.message}
+    ${escapeHtml(data.message)}
   </div>
-</div>
+</div>`,
+      );
+    } catch (error) {
+      console.warn("Aviso: mensagem gravada na BD, mas falha ao enviar e-mail:", error);
+    }
 
-<p style="font-size: 15px; color: #374151; line-height: 1.6;">
-  Caso deseje responder, basta utilizar o e-mail informado acima ou clicar no
-  endereço de e-mail para abrir seu cliente de e-mail padrão.
-</p>
+    return saved;
+  },
 
-<hr
-  style="
-    border: none;
-    border-top: 1px solid #e5e7eb;
-    margin: 32px 0;
-  "
-/>
+  async getAll() {
+    return contactRepository.findMany();
+  },
 
-<p style="font-size: 13px; color: #6b7280; line-height: 1.5;">
-  Este e-mail foi gerado automaticamente pelo formulário de contato do seu
-  portfólio. Se você não esperava receber esta mensagem, verifique as
-  configurações do formulário ou do serviço de envio de e-mails.
-</p>
-    `,
-    );
+  async markRead(id: string, read: boolean) {
+    const existing = await contactRepository.findById(id);
+    if (!existing) {
+      throw new AppError("Mensagem não encontrada.", 404);
+    }
+    return contactRepository.updateRead(id, read);
+  },
+
+  async delete(id: string) {
+    const existing = await contactRepository.findById(id);
+    if (!existing) {
+      throw new AppError("Mensagem não encontrada.", 404);
+    }
+    return contactRepository.delete(id);
   },
 };
