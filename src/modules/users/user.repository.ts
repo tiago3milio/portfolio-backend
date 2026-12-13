@@ -32,6 +32,20 @@ export const userRepository = {
     });
   },
 
+  async findPublicProfile() {
+    const activeAdmin = await prisma.user.findFirst({
+      where: { role: "ADMIN", isActive: true },
+      orderBy: { createdAt: "asc" },
+    });
+
+    if (activeAdmin) return activeAdmin;
+
+    return prisma.user.findFirst({
+      where: { role: "ADMIN" },
+      orderBy: { createdAt: "asc" },
+    });
+  },
+
   async update(id: string, data: UpdateUserDTO) {
     return prisma.user.update({
       where: {
@@ -41,10 +55,25 @@ export const userRepository = {
     });
   },
 
-  async updateAvatar(id: string, avatarUrl: string, avatarPublicId:string) {
+  async updateAvatar(
+    id: string,
+    avatarUrl: string | null,
+    avatarPublicId: string | null,
+  ) {
     return prisma.user.update({
       where: { id },
       data: { avatarUrl, avatarPublicId },
+    });
+  },
+
+  async updateCv(
+    id: string,
+    cvUrl: string | null,
+    cvPublicId: string | null,
+  ) {
+    return prisma.user.update({
+      where: { id },
+      data: { cvUrl, cvPublicId },
     });
   },
 

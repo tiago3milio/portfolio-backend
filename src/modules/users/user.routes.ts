@@ -2,6 +2,7 @@ import { FastifyInstance } from "fastify";
 import { userController } from "./user.controller";
 import {
   createUserSchema,
+  publicProfileResponseSchema,
   updateUserSchema,
   userResponseSchema,
 } from "./user.schema";
@@ -28,17 +29,25 @@ export const userRoutes = (app: FastifyInstance) => {
   );
 
   app.get(
+    "/public",
+    {
+      schema: {
+        tags: ["Users"],
+        summary: "Get public portfolio profile",
+        response: { 200: publicProfileResponseSchema },
+      },
+    },
+    userController.showPublic,
+  );
+
+  app.get(
     "/me",
     {
       onRequest: authenticate,
       schema: {
         tags: ["Users"],
         summary: "Get authenticated user",
-        security: [
-          {
-            bearerAuth: [],
-          },
-        ],
+        security: [{ bearerAuth: [] }],
         response: { 200: userResponseSchema },
       },
     },
@@ -51,13 +60,10 @@ export const userRoutes = (app: FastifyInstance) => {
       onRequest: authenticate,
       schema: {
         tags: ["Users"],
-        summary: "Update a user",
-        security: [
-          {
-            bearerAuth: [],
-          },
-        ],
+        summary: "Update authenticated user profile",
+        security: [{ bearerAuth: [] }],
         body: updateUserSchema,
+        response: { 200: userResponseSchema },
       },
     },
     userController.update,
@@ -67,18 +73,12 @@ export const userRoutes = (app: FastifyInstance) => {
     "/upload/avatar",
     {
       onRequest: [authenticate],
-
       schema: {
         tags: ["Users"],
         summary: "Atualizar avatar",
-        security: [
-          {
-            bearerAuth: [],
-          },
-        ],
+        security: [{ bearerAuth: [] }],
       },
     },
-
     userController.updateAvatar,
   );
 
@@ -86,19 +86,39 @@ export const userRoutes = (app: FastifyInstance) => {
     "/delete/avatar",
     {
       onRequest: [authenticate],
-
       schema: {
         tags: ["Users"],
         summary: "Remover avatar",
-        security: [
-          {
-            bearerAuth: [],
-          },
-        ],
+        security: [{ bearerAuth: [] }],
       },
     },
-
     userController.removeAvatar,
+  );
+
+  app.patch(
+    "/upload/cv",
+    {
+      onRequest: [authenticate],
+      schema: {
+        tags: ["Users"],
+        summary: "Carregar currículo em PDF",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    userController.updateCv,
+  );
+
+  app.delete(
+    "/delete/cv",
+    {
+      onRequest: [authenticate],
+      schema: {
+        tags: ["Users"],
+        summary: "Remover currículo",
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    userController.removeCv,
   );
 
   app.delete(
@@ -108,11 +128,7 @@ export const userRoutes = (app: FastifyInstance) => {
       schema: {
         tags: ["Users"],
         summary: "Delete user",
-        security: [
-          {
-            bearerAuth: [],
-          },
-        ],
+        security: [{ bearerAuth: [] }],
       },
     },
     userController.delete,

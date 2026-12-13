@@ -11,7 +11,7 @@ export const userService = {
     if (existingUser) {
       throw new AppError("Já existe um utilizador registado com e-mail", 409);
     }
-    const hashedPassword = hashPassword(data.passwordHash);
+    const hashedPassword = await hashPassword(data.passwordHash);
     return userRepository.create({ ...data, passwordHash: hashedPassword });
   },
 
@@ -26,11 +26,34 @@ export const userService = {
 
   async getUserByName(name: string) {
     if (!name) throw new Error("Name required");
-    let user = await userRepository.findByName(name);
+    const user = await userRepository.findByName(name);
     if (!user) {
       throw new AppError("Utilizador não encontrado", 404);
     }
     return user;
+  },
+
+  async getPublicProfile() {
+    const user = await userRepository.findPublicProfile();
+    if (!user) {
+      throw new AppError("Perfil público não encontrado", 404);
+    }
+    return {
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      headline: user.headline,
+      bio: user.bio,
+      about: user.about,
+      availabilityActive: user.availabilityActive,
+      availabilityLabel: user.availabilityLabel,
+      githubUrl: user.githubUrl,
+      linkedinUrl: user.linkedinUrl,
+      contactEmail: user.contactEmail ?? user.email,
+      phone: user.phone,
+      location: user.location,
+      cvUrl: user.cvUrl,
+      techStack: user.techStack,
+    };
   },
 
   async updateUser(id: string, data: UpdateUserDTO) {
@@ -38,6 +61,21 @@ export const userService = {
     if (!user) {
       throw new AppError("Utilizador não encontrado", 404);
     }
+
+    // If user manually replaced or cleared CV URL while an uploaded CV existed on Cloudinary
+    if (
+      data.cvUrl !== undefined &&
+      data.cvUrl !== user.cvUrl &&
+      user.cvPublicId
+    ) {
+      try {
+        await uploadService.remove(user.cvPublicId, "raw");
+      } catch {
+        // Non-blocking cleanup
+      }
+      await userRepository.updateCv(user.id, data.cvUrl ?? null, null);
+    }
+
     return userRepository.update(id, data);
   },
 
@@ -49,7 +87,11 @@ export const userService = {
     }
 
     if (user.avatarPublicId) {
-      await uploadService.remove(user.avatarPublicId);
+      try {
+        await uploadService.remove(user.avatarPublicId, "image");
+      } catch {
+        // Non-blocking cleanup
+      }
     }
 
     const image = await uploadService.upload(file, "portfolio/users");
@@ -63,13 +105,52 @@ export const userService = {
       throw new AppError("Utilizador não encontrado.", 404);
     }
 
-    if (!user.avatarPublicId) {
-      return user;
+    if (user.avatarPublicId) {
+      try {
+        await uploadService.remove(user.avatarPublicId, "image");
+      } catch {
+        // Non-blocking cleanup
+      }
     }
 
-    await uploadService.remove(user.avatarPublicId);
+    return userRepository.updateAvatar(user.id, null, null);
+  },
 
-    return userRepository.updateAvatar(user.id, "", "");
+  async updateCv(id: string, file: MultipartFile) {
+    const user = await userRepository.findById(id);
+
+    if (!user) {
+      throw new AppError("Utilizador não encontrado.", 404);
+    }
+
+    if (user.cvPublicId) {
+      try {
+        await uploadService.remove(user.cvPublicId, "raw");
+      } catch {
+        // Non-blocking cleanup
+      }
+    }
+
+    const uploaded = await uploadService.uploadPdf(file, "portfolio/cv");
+    return userRepository.updateCv(user.id, uploaded.url, uploaded.publicId);
+  },
+
+  async removeCv(userId: string) {
+    const user = await userRepository.findById(userId);
+
+    if (!user) {
+      throw new AppError("Utilizador não encontrado.", 404);
+    }
+
+    if (user.cvPublicId) {
+      try {
+        await uploadService.remove(user.cvPublicId, "raw");
+      } catch {
+        // Non-blocking cleanup
+      }
+    }
+
+    return userRepository.updateCv(user.id, null, null);
   },
 
   async deleteUser(id: string) {
