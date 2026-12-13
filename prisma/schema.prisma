@@ -69,3 +69,19 @@ model ContactMessage {
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
 }
+
+model SkillSection {
+  id         String   @id @default("default")
+  subtitle   String   @default("Tecnologias e ferramentas que utilizo para criar soluções digitais modernas e escaláveis")
+  footerNote String   @default("// Sempre a aprender e a explorar novas tecnologias")
+  updatedAt  DateTime @updatedAt
+}
+
+model SkillCategory {
+  id        String   @id @default(uuid())
+  title     String
+  skills    String[] @default([])
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
