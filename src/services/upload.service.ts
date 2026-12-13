@@ -67,6 +67,14 @@ export const uploadService = {
     });
   },
 
+  getSignedRawDownloadUrl(publicId: string) {
+    return cloudinary.utils.private_download_url(publicId, "", {
+      resource_type: "raw",
+      type: "upload",
+      expires_at: Math.floor(Date.now() / 1000) + 300,
+    });
+  },
+
   async remove(publicId: string, resourceType: "image" | "raw" = "image") {
     await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
   },

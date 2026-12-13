@@ -41,6 +41,17 @@ export const userRoutes = (app: FastifyInstance) => {
   );
 
   app.get(
+    "/public/cv",
+    {
+      schema: {
+        tags: ["Users"],
+        summary: "View or download public portfolio CV (PDF)",
+      },
+    },
+    userController.showPublicCv,
+  );
+
+  app.get(
     "/me",
     {
       onRequest: authenticate,

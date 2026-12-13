@@ -56,6 +56,34 @@ export const userService = {
     };
   },
 
+  async getPublicCv() {
+    const user = await userRepository.findPublicProfile();
+    if (!user || (!user.cvPublicId && !user.cvUrl)) {
+      throw new AppError("Currículo não encontrado.", 404);
+    }
+
+    const safeName = user.name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    const filename = `${safeName || "Portfolio"}-CV.pdf`;
+
+    if (user.cvPublicId) {
+      const signedUrl = uploadService.getSignedRawDownloadUrl(user.cvPublicId);
+      const response = await fetch(signedUrl);
+
+      if (!response.ok) {
+        throw new AppError("Não foi possível carregar o currículo PDF.", 502);
+      }
+
+      const buffer = Buffer.from(await response.arrayBuffer());
+      return { type: "buffer" as const, buffer, filename };
+    }
+
+    return { type: "redirect" as const, url: user.cvUrl! };
+  },
+
   async updateUser(id: string, data: UpdateUserDTO) {
     const user = await userRepository.findById(id);
     if (!user) {

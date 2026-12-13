@@ -15,6 +15,27 @@ export const userController = {
     return reply.status(200).send(profile);
   },
 
+  async showPublicCv(request: FastifyRequest, reply: FastifyReply) {
+    const { download } = request.query as { download?: string };
+    const cv = await userService.getPublicCv();
+
+    if (cv.type === "redirect") {
+      return reply.redirect(cv.url);
+    }
+
+    const disposition = download === "1" ? "attachment" : "inline";
+
+    return reply
+      .status(200)
+      .header("Content-Type", "application/pdf")
+      .header(
+        "Content-Disposition",
+        `${disposition}; filename="${cv.filename}"`,
+      )
+      .header("Cache-Control", "private, max-age=300")
+      .send(cv.buffer);
+  },
+
   async showById(request: FastifyRequest, reply: FastifyReply) {
     const id = request.user.id;
     const user = await userService.getUserById(id);
