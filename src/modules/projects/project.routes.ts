@@ -3,6 +3,7 @@ import { projectController } from "./project.controllers";
 import {
   createProjectSchema,
   projectResponseSchema,
+  reorderProjectsSchema,
   updateProjectSchema,
 } from "./project.schema";
 import { authenticate } from "../../middlewares/authenticate";
@@ -15,11 +16,7 @@ export const projectRoutes = (app: FastifyInstance) => {
       schema: {
         tags: ["Projects"],
         summary: "Create a new project",
-        security: [
-          {
-            bearerAuth: [],
-          },
-        ],
+        security: [{ bearerAuth: [] }],
         body: createProjectSchema,
         response: {
           201: projectResponseSchema,
@@ -34,13 +31,46 @@ export const projectRoutes = (app: FastifyInstance) => {
     {
       schema: {
         tags: ["Projects"],
-        summary: "Get all projects",
+        summary: "Get all published projects (public portfolio)",
         response: {
           200: projectResponseSchema.array(),
         },
       },
     },
     projectController.index,
+  );
+
+  app.get(
+    "/admin",
+    {
+      onRequest: authenticate,
+      schema: {
+        tags: ["Projects"],
+        summary: "Get all projects including drafts (admin)",
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: projectResponseSchema.array(),
+        },
+      },
+    },
+    projectController.indexAdmin,
+  );
+
+  app.patch(
+    "/reorder",
+    {
+      onRequest: authenticate,
+      schema: {
+        tags: ["Projects"],
+        summary: "Reorder projects",
+        security: [{ bearerAuth: [] }],
+        body: reorderProjectsSchema,
+        response: {
+          200: projectResponseSchema.array(),
+        },
+      },
+    },
+    projectController.reorder,
   );
 
   app.get(
@@ -64,12 +94,11 @@ export const projectRoutes = (app: FastifyInstance) => {
       schema: {
         tags: ["Projects"],
         summary: "Update a project",
-        security: [
-          {
-            bearerAuth: [],
-          },
-        ],
+        security: [{ bearerAuth: [] }],
         body: updateProjectSchema,
+        response: {
+          200: projectResponseSchema,
+        },
       },
     },
     projectController.update,
@@ -79,18 +108,12 @@ export const projectRoutes = (app: FastifyInstance) => {
     "/upload/:id",
     {
       onRequest: [authenticate],
-
       schema: {
         tags: ["Upload"],
         summary: "Upload de uma imagem",
-        security: [
-          {
-            bearerAuth: [],
-          },
-        ],
+        security: [{ bearerAuth: [] }],
       },
     },
-
     projectController.updateThumbnail,
   );
 
@@ -98,18 +121,12 @@ export const projectRoutes = (app: FastifyInstance) => {
     "/remove/:id",
     {
       onRequest: [authenticate],
-
       schema: {
         tags: ["Upload"],
         summary: "Remove thumbnail",
-        security: [
-          {
-            bearerAuth: [],
-          },
-        ],
+        security: [{ bearerAuth: [] }],
       },
     },
-
     projectController.removeThumbnail,
   );
 
@@ -120,11 +137,7 @@ export const projectRoutes = (app: FastifyInstance) => {
       schema: {
         tags: ["Projects"],
         summary: "Delete a project",
-        security: [
-          {
-            bearerAuth: [],
-          },
-        ],
+        security: [{ bearerAuth: [] }],
       },
     },
     projectController.delete,

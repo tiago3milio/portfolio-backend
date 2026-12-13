@@ -2,12 +2,21 @@ import { prisma } from "../../../lib/prisma";
 import { CreateProjectDTO, UpdateProjectDTO } from "./project.schema";
 
 export const projectRepository = {
-  async create(data: CreateProjectDTO) {
+  async create(data: CreateProjectDTO & { order: number }) {
     return prisma.project.create({ data });
   },
 
-  async findMany() {
-    return prisma.project.findMany();
+  async findManyPublic() {
+    return prisma.project.findMany({
+      where: { status: "PUBLISHED" },
+      orderBy: [{ order: "asc" }, { createdAt: "desc" }],
+    });
+  },
+
+  async findManyAll() {
+    return prisma.project.findMany({
+      orderBy: [{ order: "asc" }, { createdAt: "desc" }],
+    });
   },
 
   async findUnique(id: string) {
@@ -16,10 +25,34 @@ export const projectRepository = {
     });
   },
 
+  async findBySlug(slug: string) {
+    return prisma.project.findUnique({
+      where: { slug },
+    });
+  },
+
+  async getMaxOrder() {
+    const result = await prisma.project.aggregate({
+      _max: { order: true },
+    });
+    return result._max.order;
+  },
+
+  async reorder(orderedIds: string[]) {
+    return prisma.$transaction(
+      orderedIds.map((id, index) =>
+        prisma.project.update({
+          where: { id },
+          data: { order: index },
+        }),
+      ),
+    );
+  },
+
   async updateThumbnail(
     id: string,
-    thumbnail: string,
-    thumbnailPublicId: string,
+    thumbnail: string | null,
+    thumbnailPublicId: string | null,
   ) {
     return prisma.project.update({
       where: { id },

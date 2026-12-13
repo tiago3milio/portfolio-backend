@@ -6,15 +6,26 @@ import { uploadService } from "../../services/upload.service";
 
 export const projectService = {
   async createProject(data: CreateProjectDTO) {
-    const project = await projectRepository.findUnique(data.slug);
-    if (project) {
-      throw new AppError("Já existe um projeto este nome!", 400);
+    const existing = await projectRepository.findBySlug(data.slug);
+    if (existing) {
+      throw new AppError("Já existe um projeto com este slug!", 400);
     }
-    return projectRepository.create(data);
+
+    const maxOrder = await projectRepository.getMaxOrder();
+    const order = data.order ?? (maxOrder !== null ? maxOrder + 1 : 0);
+
+    return projectRepository.create({
+      ...data,
+      order,
+    });
   },
 
-  async getAll() {
-    return projectRepository.findMany();
+  async getAllPublic() {
+    return projectRepository.findManyPublic();
+  },
+
+  async getAllAdmin() {
+    return projectRepository.findManyAll();
   },
 
   async getById(id: string) {
@@ -31,13 +42,26 @@ export const projectService = {
     if (!project) {
       throw new AppError("Projeto não encontrado", 404);
     }
+
+    if (data.slug && data.slug !== project.slug) {
+      const slugTaken = await projectRepository.findBySlug(data.slug);
+      if (slugTaken && slugTaken.id !== id) {
+        throw new AppError("Já existe outro projeto com este slug!", 400);
+      }
+    }
+
     return projectRepository.update(id, data);
+  },
+
+  async reorderProjects(orderedIds: string[]) {
+    await projectRepository.reorder(orderedIds);
+    return projectRepository.findManyAll();
   },
 
   async updateThumbnail(id: string, file: MultipartFile) {
     const project = await projectRepository.findUnique(id);
 
-    if (!project) throw new AppError("Projeto não encontrado!", 400);
+    if (!project) throw new AppError("Projeto não encontrado!", 404);
 
     if (project.thumbnailPublicId) {
       await uploadService.remove(project.thumbnailPublicId);
@@ -65,7 +89,7 @@ export const projectService = {
 
     await uploadService.remove(project.thumbnailPublicId);
 
-    return projectRepository.updateThumbnail(project.id, "", "");
+    return projectRepository.updateThumbnail(project.id, null, null);
   },
 
   async deleteProject(id: string) {
@@ -73,6 +97,15 @@ export const projectService = {
     if (!project) {
       throw new AppError("Projeto não encontrado", 404);
     }
+
+    if (project.thumbnailPublicId) {
+      try {
+        await uploadService.remove(project.thumbnailPublicId);
+      } catch {
+        // Proceed with DB deletion even if remote asset cleanup fails
+      }
+    }
+
     return projectRepository.delete(id);
   },
 };

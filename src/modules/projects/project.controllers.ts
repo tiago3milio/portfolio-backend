@@ -1,6 +1,10 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { projectService } from "./project.services";
-import { createProjectSchema, updateProjectSchema } from "./project.schema";
+import {
+  createProjectSchema,
+  reorderProjectsSchema,
+  updateProjectSchema,
+} from "./project.schema";
 import { AppError } from "../../errors/app.error";
 
 export const projectController = {
@@ -10,8 +14,13 @@ export const projectController = {
     return reply.status(201).send(res);
   },
 
-  async index(request: FastifyRequest, reply: FastifyReply) {
-    const projects = await projectService.getAll();
+  async index(_request: FastifyRequest, reply: FastifyReply) {
+    const projects = await projectService.getAllPublic();
+    return reply.status(200).send(projects);
+  },
+
+  async indexAdmin(_request: FastifyRequest, reply: FastifyReply) {
+    const projects = await projectService.getAllAdmin();
     return reply.status(200).send(projects);
   },
 
@@ -24,8 +33,14 @@ export const projectController = {
   async update(request: FastifyRequest, reply: FastifyReply) {
     const { id } = request.params as { id: string };
     const data = updateProjectSchema.parse(request.body);
-    await projectService.updateProject(id, data);
-    return reply.status(204).send();
+    const updated = await projectService.updateProject(id, data);
+    return reply.status(200).send(updated);
+  },
+
+  async reorder(request: FastifyRequest, reply: FastifyReply) {
+    const { orderedIds } = reorderProjectsSchema.parse(request.body);
+    const projects = await projectService.reorderProjects(orderedIds);
+    return reply.status(200).send(projects);
   },
 
   async updateThumbnail(request: FastifyRequest, reply: FastifyReply) {
