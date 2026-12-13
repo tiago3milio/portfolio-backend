@@ -19,7 +19,7 @@ export default fp(async (app) => {
     }
 
     return reply.status(500).send({
-      message: "Internal Server Error",
+      message: "Erro interno do servidor.",
     });
   });
 });

@@ -6,13 +6,16 @@ import { ForgotPasswordDTO, loginSchemaDTO } from "./auth.schema";
 export const authService = {
   async login(data: loginSchemaDTO) {
     const user = await userRepository.findByEmail(data.email);
-    if (!user) {
-      throw new AppError("Credencias inválidas", 401);
+    if (!user || !user.passwordHash?.startsWith("$2")) {
+      throw new AppError("Credenciais inválidas", 401);
     }
 
-    const passwordMatch = comparePassword(data.password, user.passwordHash);
+    const passwordMatch = await comparePassword(
+      data.password,
+      user.passwordHash,
+    );
     if (!passwordMatch) {
-      throw new AppError("Credencias inválidas", 401);
+      throw new AppError("Credenciais inválidas", 401);
     }
     return user;
   },
@@ -27,7 +30,7 @@ export const authService = {
 
   async resetPassword(userId: string, password: string) {
     if (!password) throw new AppError("Requer nova password", 400);
-    const passwordHash = hashPassword(password);
+    const passwordHash = await hashPassword(password);
     await userRepository.updatePassword(userId, passwordHash);
   },
 };
